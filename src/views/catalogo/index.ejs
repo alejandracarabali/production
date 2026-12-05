@@ -1,0 +1,113 @@
+<% scripts.push('js/catalogo.js') %>
+
+<header class="page-head">
+    <div>
+        <p class="eyebrow eyebrow-dark mb-1">Promociones vigentes</p>
+        <h1 class="page-title">Hola, <%= usuario.nombre.split(' ')[0] %> 👋</h1>
+        <p class="text-secondary mb-0">
+            <%= productos.length %> <%= productos.length === 1 ? 'oferta disponible' : 'ofertas disponibles' %> ahora mismo.
+        </p>
+    </div>
+</header>
+
+<% if (productos.length === 0) { %>
+    <div class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <h2>No hay promociones activas</h2>
+        <p>Vuelve pronto: publicamos nuevas ofertas cada semana.</p>
+    </div>
+<% } else { %>
+
+    <div class="toolbar" role="search">
+        <div class="input-icon flex-grow-1">
+            <i class="bi bi-search"></i>
+            <input type="search" class="form-control" id="buscar" placeholder="Buscar producto…" aria-label="Buscar producto">
+        </div>
+        <div class="chips" role="group" aria-label="Filtrar por categoría">
+            <button type="button" class="chip active" data-categoria="">Todas</button>
+            <% categorias.forEach(function (cat) { %>
+                <button type="button" class="chip" data-categoria="<%= cat %>"><%= cat %></button>
+            <% }) %>
+        </div>
+        <select class="form-select toolbar-sort" id="ordenar" aria-label="Ordenar">
+            <option value="fin">Terminan antes</option>
+            <option value="descuento">Mayor descuento</option>
+            <option value="precio-asc">Precio: menor a mayor</option>
+            <option value="precio-desc">Precio: mayor a menor</option>
+        </select>
+    </div>
+
+    <div class="row g-4" id="grid">
+        <% productos.forEach(function (p, i) {
+            const urgente = p.dias_restantes <= 7;
+            const icono = iconoProducto(p);
+        %>
+            <div class="col-sm-6 col-lg-4 producto"
+                 data-nombre="<%= (p.nombre + ' ' + (p.descripcion || '')).toLowerCase() %>"
+                 data-categoria="<%= p.categoria %>"
+                 data-descuento="<%= p.descuento %>"
+                 data-precio="<%= Number(p.precio_promocion) %>"
+                 data-fin="<%= p.dias_restantes %>"
+                 data-orden="<%= i %>">
+                <article class="product-card h-100">
+                    <div class="product-visual visual-<%= i % 4 %>">
+                        <i class="bi bi-<%= icono %>" aria-hidden="true"></i>
+                        <span class="discount-badge">-<%= p.descuento %>%</span>
+                    </div>
+                    <div class="product-body">
+                        <span class="product-cat"><%= p.categoria %></span>
+                        <h2 class="product-name"><%= p.nombre %></h2>
+                        <p class="product-desc"><%= p.descripcion %></p>
+
+                        <div class="price-row">
+                            <span class="price-now"><%= precio(p.precio_promocion) %></span>
+                            <span class="price-old"><%= precio(p.precio_original) %></span>
+                        </div>
+                        <p class="saving">Ahorras <%= precio(p.ahorro) %></p>
+
+                        <div class="product-foot">
+                            <span class="deadline<%= urgente ? ' deadline-urgent' : '' %>">
+                                <i class="bi bi-clock"></i>
+                                <%= p.dias_restantes === 0 ? 'Termina hoy' : 'Quedan ' + p.dias_restantes + (p.dias_restantes === 1 ? ' día' : ' días') %>
+                            </span>
+                            <button type="button" class="btn btn-sm btn-ink" data-bs-toggle="modal" data-bs-target="#detalle-<%= p.id %>">
+                                Ver detalles
+                            </button>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Modal de detalle -->
+                <div class="modal fade" id="detalle-<%= p.id %>" tabindex="-1" aria-labelledby="detalle-titulo-<%= p.id %>" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="product-visual visual-<%= i % 4 %> modal-visual">
+                                <i class="bi bi-<%= icono %>" aria-hidden="true"></i>
+                                <span class="discount-badge">-<%= p.descuento %>%</span>
+                                <button type="button" class="btn-close modal-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <span class="product-cat"><%= p.categoria %></span>
+                                <h3 class="h4 fw-bold mt-1" id="detalle-titulo-<%= p.id %>"><%= p.nombre %></h3>
+                                <p class="text-secondary"><%= p.descripcion %></p>
+                                <dl class="detail-list">
+                                    <div><dt>Precio de promoción</dt><dd class="price-now"><%= precio(p.precio_promocion) %></dd></div>
+                                    <div><dt>Precio normal</dt><dd class="price-old"><%= precio(p.precio_original) %></dd></div>
+                                    <div><dt>Ahorro</dt><dd class="text-success fw-semibold"><%= precio(p.ahorro) %> (<%= p.descuento %>%)</dd></div>
+                                    <div><dt>Vigencia</dt><dd><%= fecha(p.fecha_inicio) %> – <%= fecha(p.fecha_fin) %></dd></div>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <% }) %>
+    </div>
+
+    <div class="empty-state d-none" id="sin-resultados">
+        <i class="bi bi-search"></i>
+        <h2>Sin resultados</h2>
+        <p>Prueba con otra búsqueda o categoría.</p>
+        <button type="button" class="btn btn-outline-ink btn-sm" id="limpiar-filtros">Limpiar filtros</button>
+    </div>
+<% } %>

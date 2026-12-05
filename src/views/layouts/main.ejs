@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <%- include('../partials/head') %>
+</head>
+<body class="app-body">
+    <a class="visually-hidden-focusable skip-link" href="#contenido">Saltar al contenido</a>
+
+    <nav class="navbar navbar-expand-md app-nav sticky-top">
+        <div class="container">
+            <a class="navbar-brand brand" href="<%= url('catalogo') %>">
+                <%- include('../partials/brand') %>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
+                <i class="bi bi-list fs-3"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="menu">
+                <ul class="navbar-nav me-auto ms-md-4 gap-md-1">
+                    <li class="nav-item">
+                        <a class="nav-link <%= rutaActual === 'catalogo' ? 'active' : '' %>" href="<%= url('catalogo') %>">
+                            <i class="bi bi-grid me-1"></i>Catálogo
+                        </a>
+                    </li>
+                    <% if (esAdmin) { %>
+                        <li class="nav-item">
+                            <a class="nav-link <%= rutaActual.startsWith('admin') ? 'active' : '' %>" href="<%= url('admin') %>">
+                                <i class="bi bi-speedometer2 me-1"></i>Panel admin
+                            </a>
+                        </li>
+                    <% } %>
+                </ul>
+
+                <div class="dropdown">
+                    <button class="user-chip dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="avatar"><%= usuario.nombre.charAt(0).toUpperCase() %></span>
+                        <span class="d-flex flex-column text-start lh-sm">
+                            <span class="fw-semibold"><%= usuario.nombre %></span>
+                            <small class="text-secondary"><%= usuario.rol === 'admin' ? 'Administrador' : 'Cliente' %></small>
+                        </span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><span class="dropdown-item-text small text-secondary"><%= usuario.correo %></span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="POST" action="<%= url('logout') %>">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-4 py-md-5" id="contenido">
+        <%- include('../partials/flash') %>
+        <%- contenido %>
+    </main>
+
+    <footer class="app-footer">
+        <div class="container d-flex flex-wrap justify-content-between gap-2">
+            <span>© <%= new Date().getFullYear() %> <%= app.nombre %></span>
+            <span>Precios en USD · Promociones sujetas a disponibilidad</span>
+        </div>
+    </footer>
+
+    <%- include('../partials/scripts') %>
+</body>
+</html>

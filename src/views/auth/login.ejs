@@ -1,0 +1,76 @@
+<% scripts.push('js/form-utils.js', 'js/login.js') %>
+
+<header class="mb-4">
+    <h1 class="auth-title">Inicia sesión</h1>
+    <p class="text-secondary mb-0">Accede para ver las promociones vigentes.</p>
+</header>
+
+<% if (cuentasDemo.length > 0) { %>
+    <section class="demo-box mb-4" aria-labelledby="demo-titulo">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <h2 id="demo-titulo" class="demo-title"><i class="bi bi-key me-1"></i>Credenciales de prueba</h2>
+            <span class="badge rounded-pill text-bg-warning-subtle border border-warning-subtle">Modo demo</span>
+        </div>
+        <p class="small text-secondary mb-3">Toca una cuenta para rellenar el formulario.</p>
+
+        <div class="demo-grid">
+            <% cuentasDemo.forEach(function (c) { %>
+                <button type="button" class="demo-card js-demo"
+                        data-correo="<%= c.correo %>" data-password="<%= c.password %>">
+                    <span class="demo-role demo-role-<%= c.rol %>">
+                        <i class="bi bi-<%= c.rol === 'admin' ? 'shield-lock' : 'person' %>"></i>
+                        <%= c.etiqueta %>
+                    </span>
+                    <span class="demo-line"><i class="bi bi-envelope"></i><code><%= c.correo %></code></span>
+                    <span class="demo-line"><i class="bi bi-lock"></i><code><%= c.password %></code></span>
+                    <span class="demo-use">Usar esta cuenta <i class="bi bi-arrow-right"></i></span>
+                </button>
+            <% }) %>
+        </div>
+    </section>
+<% } %>
+
+<% if (errores.general) { %>
+    <div class="alert alert-danger d-flex gap-2 align-items-start" role="alert">
+        <i class="bi bi-exclamation-octagon-fill mt-1"></i><div><%= errores.general %></div>
+    </div>
+<% } %>
+
+<form method="POST" action="<%= url('login') %>" class="needs-validation" novalidate id="form-login">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <div class="mb-3">
+        <label for="correo" class="form-label">Correo electrónico</label>
+        <div class="input-icon">
+            <i class="bi bi-envelope"></i>
+            <input type="email" class="form-control form-control-lg" id="correo" name="correo"
+                   value="<%= old.correo || '' %>" placeholder="tucorreo@ejemplo.com"
+                   autocomplete="email" required <%= old.correo ? '' : 'autofocus' %>>
+            <div class="invalid-feedback">Escribe un correo válido.</div>
+        </div>
+    </div>
+
+    <div class="mb-4">
+        <label for="password" class="form-label">Contraseña</label>
+        <div class="input-icon">
+            <i class="bi bi-lock"></i>
+            <input type="password" class="form-control form-control-lg has-toggle" id="password" name="password"
+                   placeholder="Tu contraseña" autocomplete="current-password" required
+                   <%= old.correo ? 'autofocus' : '' %>>
+            <button type="button" class="pass-toggle" data-target="password" aria-label="Mostrar contraseña">
+                <i class="bi bi-eye"></i>
+            </button>
+            <div class="invalid-feedback">Escribe tu contraseña.</div>
+        </div>
+        <p class="caps-warning small mt-2 mb-0 d-none" id="caps"><i class="bi bi-capslock-fill me-1"></i>Bloq Mayús está activado</p>
+    </div>
+
+    <button type="submit" class="btn btn-accent btn-lg w-100 btn-submit">
+        <span class="btn-label">Entrar</span>
+        <span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span>
+    </button>
+</form>
+
+<p class="text-center mt-4 mb-0 text-secondary">
+    ¿Aún no tienes cuenta? <a href="<%= url('registro') %>" class="link-strong">Regístrate gratis</a>
+</p>

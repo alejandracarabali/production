@@ -1,0 +1,76 @@
+name: CD - Despliegue
+
+# Entrega continua: cada push a main/master es un "cambio" que intenta llegar a producción.
+# El job "deploy" usa environment: production, así GitHub registra un Deployment con su
+# resultado (success / failure). Esos registros son la fuente de las métricas DORA.
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+# Nunca dos despliegues a la vez sobre producción
+concurrency:
+  group: produccion
+  cancel-in-progress: false
+
+jobs:
+  pruebas:
+    name: Pruebas con Jest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Ejecutar pruebas (Jest)
+        run: npm run test:ci
+      - name: Publicar evidencias de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-jest
+          path: |
+            coverage/
+            junit.xml
+
+  deploy:
+    name: Desplegar a producción
+    needs: pruebas            # si las pruebas fallan, el cambio NO llega a producción
+    runs-on: ubuntu-latest
+    environment: production   # crea el registro de Deployment en GitHub
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias de producción
+        run: if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev; fi
+
+      # Si configuras el secreto DEPLOY_HOOK_URL (por ejemplo, el "Deploy Hook" de Render o Railway)
+      # se hace un despliegue real. Sin él, el despliegue es simulado dentro del runner.
+      - name: Desplegar
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$DEPLOY_HOOK_URL"
+            echo "Despliegue solicitado al proveedor."
+          else
+            echo "Sin DEPLOY_HOOK_URL: despliegue simulado del commit $GITHUB_SHA"
+          fi
+
+      # Verificación posterior al despliegue: si la app no responde, el despliegue queda como FALLIDO
+      - name: Smoke test (/health)
+        env:
+          PORT: 3000
+          SESSION_SECRET: ${{ github.run_id }}-smoke
+        run: |
+          node src/server.js > servidor.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:3000/health; then echo; echo "La aplicación responde."; exit 0; fi
+            sleep 1
+          done
+          echo "La aplicación no respondió en /health"; cat servidor.log; exit 1

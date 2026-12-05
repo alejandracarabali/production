@@ -1,0 +1,58 @@
+name: Reporte DORA
+
+# Genera el informe técnico de las 4 métricas DORA leyendo los datos del propio repositorio:
+#  - Deployments del entorno "production" y sus estados  -> frecuencia, lead time, tasa de fallos, MTTR
+#  - Commits incluidos en cada despliegue (API compare)   -> lead time
+#  - Issues con la etiqueta "incidente"                   -> tasa de fallos y MTTR
+on:
+  # Después de cada despliegue (termine bien o mal)
+  workflow_run:
+    workflows: [ "CD - Despliegue" ]
+    types: [ completed ]
+  # Cuando se cierra una issue (si es un incidente, cambia el MTTR)
+  issues:
+    types: [ closed ]
+  # Todos los lunes a las 8:00 (hora de Colombia = 13:00 UTC)
+  schedule:
+    - cron: "0 13 * * 1"
+  # Manual, desde la pestaña Actions
+  workflow_dispatch:
+    inputs:
+      dias:
+        description: "Días a analizar"
+        required: false
+        default: "30"
+
+# Solo lectura: el token no puede modificar el repositorio
+permissions:
+  contents: read
+  deployments: read
+  issues: read
+  actions: read
+
+jobs:
+  reporte:
+    name: Calcular métricas DORA
+    runs-on: ubuntu-latest
+    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'incidente')
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # El script solo usa módulos de Node (fetch, fs): no necesita npm install
+      - name: Generar informe DORA
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DORA_DIAS: ${{ github.event.inputs.dias || '30' }}
+          DORA_ENTORNO: production
+          DORA_ETIQUETA: incidente
+        run: node scripts/dora/index.js
+
+      - name: Publicar informe como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-dora
+          path: reports/
